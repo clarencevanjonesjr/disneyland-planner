@@ -1,2 +1,628 @@
-# disneyland-planner
-Disneyland Park Planner
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Disneyland Smart Planner (No Python)</title>
+  <style>
+    :root{
+      --bg:#0b1220; --card:#121b2e; --muted:#9fb0d0; --text:#eaf1ff;
+      --accent2:#25c2a0; --warn:#ffcc66; --danger:#ff5c7a; --border:rgba(255,255,255,.10);
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:linear-gradient(180deg,#070b14,#0b1220 35%);color:var(--text)}
+    header{padding:16px 16px; position:sticky; top:0; background:rgba(7,11,20,.82); backdrop-filter: blur(10px);
+      border-bottom:1px solid var(--border); z-index:10}
+    .wrap{max-width:1200px;margin:0 auto}
+    h1{margin:0;font-size:18px}
+    .sub{margin-top:6px;color:var(--muted);font-size:13px;line-height:1.35}
+    .grid{display:grid; gap:12px; padding:14px 16px}
+    @media (min-width: 980px){ .grid{grid-template-columns: 500px 1fr} }
+    .card{background:rgba(18,27,46,.86); border:1px solid var(--border); border-radius:18px; box-shadow:0 10px 35px rgba(0,0,0,.25)}
+    .pad{padding:14px}
+    .row{display:flex; gap:8px; flex-wrap:wrap; align-items:center}
+    .two{display:grid; gap:10px}
+    @media (min-width: 640px){ .two{grid-template-columns: 1fr 1fr} }
+    label{display:block; font-size:12px; color:var(--muted); margin-bottom:6px}
+    input,select,button{
+      border-radius:12px; border:1px solid var(--border);
+      background:rgba(255,255,255,.05); color:var(--text);
+      padding:10px 10px; font-size:14px; outline:none;
+    }
+    input[type="time"], input[type="number"]{padding:9px 10px}
+    button{cursor:pointer; background:rgba(37,194,160,.16); border-color:rgba(37,194,160,.35); font-weight:650}
+    button:hover{background:rgba(37,194,160,.26)}
+    .btnDanger{background:rgba(255,92,122,.14); border-color:rgba(255,92,122,.34)}
+    .btnDanger:hover{background:rgba(255,92,122,.22)}
+    .pill{font-size:12px; padding:6px 10px; border:1px solid var(--border); border-radius:999px; color:var(--muted)}
+    .divider{height:1px;background:var(--border);margin:12px 0}
+    .rideRow{display:flex; align-items:flex-start; gap:10px; padding:10px; border:1px solid var(--border);
+      background:rgba(255,255,255,.03); border-radius:14px}
+    .rideRow input[type="checkbox"]{width:18px;height:18px;margin-top:2px}
+    .tag{font-size:11px; padding:3px 8px; border-radius:999px; border:1px solid var(--border); color:var(--muted)}
+    .list{display:flex; flex-direction:column; gap:10px}
+    .item{background:rgba(255,255,255,.03); border:1px solid var(--border); border-radius:16px; padding:12px}
+    .itemTop{display:flex; justify-content:space-between; gap:10px}
+    .itemTitle{font-weight:750}
+    .small{font-size:12px}
+    .muted{color:var(--muted)}
+    .badge{font-size:12px; padding:4px 8px; border-radius:999px; border:1px solid var(--border)}
+    .bLL{background:rgba(37,194,160,.12); border-color:rgba(37,194,160,.30)}
+    .bSP{background:rgba(255,204,102,.12); border-color:rgba(255,204,102,.35)}
+    .bSB{background:rgba(124,92,255,.12); border-color:rgba(124,92,255,.30)}
+    .banner{
+      margin-top:10px; padding:10px 12px; border-radius:14px;
+      border:1px solid rgba(255,204,102,.35);
+      background:rgba(255,204,102,.10);
+      color:#ffe9b3; font-size:13px;
+    }
+    .banner strong{color:#fff2cc}
+  </style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>Disneyland Smart Planner (No Python)</h1>
+    <div class="sub">Pick rides → set pass type → Generate Plan (includes breaks + meals + walking-minimized ordering).</div>
+  </div>
+</header>
+
+<div class="grid wrap">
+  <section class="card">
+    <div class="pad">
+      <div class="banner">
+        <strong>Lightning Lane logic:</strong> Multi Pass + Single Pass flags drive the labels. Premier applies only to rides with Lightning Lane access. 【1-98466b】【2-b59c43】【3-8a4b5d】【4-ef21f2】
+      </div>
+
+      <div class="divider"></div>
+
+      <h2 style="margin:0 0 10px;font-size:14px;color:#dfe9ff">Days</h2>
+
+      <div class="item">
+        <div class="itemTop">
+          <div>
+            <div class="itemTitle">Day 1</div>
+            <div class="small muted">Set park + arrival + pass + meals/breaks</div>
+          </div>
+        </div>
+
+        <div class="two" style="margin-top:10px">
+          <div>
+            <label>Park</label>
+            <select id="day1Park" style="width:100%">
+              <option value="DCA">Disney California Adventure</option>
+              <option value="DL">Disneyland Park</option>
+            </select>
+          </div>
+          <div>
+            <label>Arrival time</label>
+            <input id="day1Start" type="time" style="width:100%" value="13:30"/>
+          </div>
+        </div>
+
+        <div style="margin-top:10px">
+          <label>Pass type</label>
+          <select id="day1Pass" style="width:100%">
+            <option value="none">No paid line-skip</option>
+            <option value="ll">Lightning Lane</option>
+            <option value="premier">Premier</option>
+          </select>
+        </div>
+
+        <div class="two" style="margin-top:10px">
+          <div>
+            <label>Lunch time</label>
+            <input id="day1Lunch" type="time" style="width:100%" value="15:30">
+          </div>
+          <div>
+            <label>Dinner time</label>
+            <input id="day1Dinner" type="time" style="width:100%" value="18:00">
+          </div>
+        </div>
+
+        <div class="two" style="margin-top:10px">
+          <div>
+            <label>Meal flexibility (minutes)</label>
+            <input id="day1Flex" type="number" min="0" max="60" style="width:100%" value="15">
+          </div>
+          <div>
+            <label>Break every (rides)</label>
+            <input id="day1BreakEvery" type="number" min="0" max="10" style="width:100%" value="3">
+          </div>
+        </div>
+
+        <div class="two" style="margin-top:10px">
+          <div>
+            <label>Break length (minutes)</label>
+            <input id="day1BreakMins" type="number" min="0" max="60" style="width:100%" value="15">
+          </div>
+          <div>
+            <label>Minimize walking</label>
+            <select id="day1MinWalk" style="width:100%">
+              <option value="yes" selected>Yes (cluster by area)</option>
+              <option value="no">No (simple order)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="item">
+        <div class="itemTop">
+          <div>
+            <div class="itemTitle">Day 2</div>
+            <div class="small muted">Set park + arrival + pass + meals/breaks</div>
+          </div>
+        </div>
+
+        <div class="two" style="margin-top:10px">
+          <div>
+            <label>Park</label>
+            <select id="day2Park" style="width:100%">
+              <option value="DL">Disneyland Park</option>
+              <option value="DCA">Disney California Adventure</option>
+            </select>
+          </div>
+          <div>
+            <label>Arrival time</label>
+            <input id="day2Start" type="time" style="width:100%" value="08:00"/>
+          </div>
+        </div>
+
+        <div style="margin-top:10px">
+          <label>Pass type</label>
+          <select id="day2Pass" style="width:100%">
+            <option value="none">No paid line-skip</option>
+            <option value="ll">Lightning Lane</option>
+            <option value="premier" selected>Premier</option>
+          </select>
+        </div>
+
+        <div class="row" style="margin-top:10px">
+          <label class="pill" style="cursor:pointer">
+            <input id="premierReminder" type="checkbox" checked style="margin-right:8px; vertical-align:middle">
+            Add “Buy Premier” reminder if Premier selected (DL day)
+          </label>
+        </div>
+
+        <div class="two" style="margin-top:10px">
+          <div>
+            <label>Lunch time</label>
+            <input id="day2Lunch" type="time" style="width:100%" value="12:30">
+          </div>
+          <div>
+            <label>Dinner time</label>
+            <input id="day2Dinner" type="time" style="width:100%" value="17:30">
+          </div>
+        </div>
+
+        <div class="two" style="margin-top:10px">
+          <div>
+            <label>Meal flexibility (minutes)</label>
+            <input id="day2Flex" type="number" min="0" max="60" style="width:100%" value="15">
+          </div>
+          <div>
+            <label>Break every (rides)</label>
+            <input id="day2BreakEvery" type="number" min="0" max="10" style="width:100%" value="3">
+          </div>
+        </div>
+
+        <div class="two" style="margin-top:10px">
+          <div>
+            <label>Break length (minutes)</label>
+            <input id="day2BreakMins" type="number" min="0" max="60" style="width:100%" value="15">
+          </div>
+          <div>
+            <label>Minimize walking</label>
+            <select id="day2MinWalk" style="width:100%">
+              <option value="yes" selected>Yes (cluster by area)</option>
+              <option value="no">No (simple order)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <h2 style="margin:0 0 10px;font-size:14px;color:#dfe9ff">Pick Rides</h2>
+      <div class="two">
+        <div>
+          <label>Show park</label>
+          <select id="ridePark" style="width:100%">
+            <option value="DCA">DCA attractions</option>
+            <option value="DL">Disneyland attractions</option>
+          </select>
+        </div>
+        <div>
+          <label>Search</label>
+          <input id="rideSearch" style="width:100%" placeholder="type to filter...">
+        </div>
+      </div>
+
+      <div class="row" style="margin-top:10px">
+        <span class="pill"><strong id="shownCount">0</strong> shown</span>
+        <button id="clearPicks" class="btnDanger">Clear checks</button>
+      </div>
+
+      <div class="divider"></div>
+      <div id="rideList" class="list"></div>
+
+      <div class="divider"></div>
+      <button id="generateBtn">Generate Plan</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="pad">
+      <h2 style="margin:0 0 10px;font-size:14px;color:#dfe9ff">Generated Plan</h2>
+      <div class="two">
+        <div>
+          <label>View</label>
+          <select id="planView" style="width:100%">
+            <option value="day1">Day 1</option>
+            <option value="day2">Day 2</option>
+          </select>
+        </div>
+        <div>
+          <label>&nbsp;</label>
+          <button id="copyBtn">Copy plan text</button>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <div id="planList" class="list"></div>
+    </div>
+  </section>
+</div>
+
+<script>
+  // Full attraction list (DL + DCA) sourced from current attraction lists 【6-4aa4d4】【5-5ba4c1】
+  const RIDE_CATALOG = [
+    // --- DCA (current attractions) ---
+    { id:"dca_monsters", park:"DCA", name:"Monsters, Inc. Mike & Sulley to the Rescue!" },
+    { id:"dca_philhar", park:"DCA", name:"Mickey's PhilharMagic", type:"Show" },
+    { id:"dca_animation_academy", park:"DCA", name:"Animation Academy" },
+    { id:"dca_sorcerer_workshop", park:"DCA", name:"Sorcerer's Workshop" },
+    { id:"dca_turtle_talk", park:"DCA", name:"Turtle Talk with Crush", type:"Show" },
+    { id:"dca_disney_jr", park:"DCA", name:"Disney Jr. Mickey Mouse Clubhouse Live!", type:"Show" },
+    { id:"dca_hyperion", park:"DCA", name:"Hyperion Theater", type:"Show" },
+    { id:"dca_guardians", park:"DCA", name:"Guardians of the Galaxy – Mission: BREAKOUT!" },
+    { id:"dca_webslingers", park:"DCA", name:"WEB SLINGERS: A Spider-Man Adventure" },
+    { id:"dca_rsr", park:"DCA", name:"Radiator Springs Racers" },
+    { id:"dca_luigi", park:"DCA", name:"Luigi's Rollickin' Roadsters" },
+    { id:"dca_mater", park:"DCA", name:"Mater's Junkyard Jamboree" },
+    { id:"dca_bakery_tour", park:"DCA", name:"The Bakery Tour" },
+    { id:"dca_games_pixar_pier", park:"DCA", name:"Games of Pixar Pier" },
+    { id:"dca_jessie_carousel", park:"DCA", name:"Jessie's Critter Carousel" },
+    { id:"dca_insideout_whirl", park:"DCA", name:"Inside Out Emotional Whirlwind" },
+    { id:"dca_incredicoaster", park:"DCA", name:"Incredicoaster" },
+    { id:"dca_pixar_palaround", park:"DCA", name:"Pixar Pal-A-Round" },
+    { id:"dca_tsmm", park:"DCA", name:"Toy Story Midway Mania!" },
+    { id:"dca_golden_zephyr", park:"DCA", name:"Golden Zephyr" },
+    { id:"dca_goofy_skyschool", park:"DCA", name:"Goofy's Sky School" },
+    { id:"dca_jumpin_jellyfish", park:"DCA", name:"Jumpin' Jellyfish" },
+    { id:"dca_little_mermaid", park:"DCA", name:"The Little Mermaid: Ariel's Undersea Adventure" },
+    { id:"dca_silly_symphony", park:"DCA", name:"Silly Symphony Swings" },
+    { id:"dca_world_of_color", park:"DCA", name:"World of Color", type:"Show" },
+    { id:"dca_grizzly_river", park:"DCA", name:"Grizzly River Run" },
+    { id:"dca_soarin", park:"DCA", name:"Soarin' Around the World" },
+    { id:"dca_redwood_trail", park:"DCA", name:"Redwood Creek Challenge Trail" },
+
+    // --- Disneyland Park (current attractions) ---
+    { id:"dl_disneyland_railroad", park:"DL", name:"Disneyland Railroad" },
+    { id:"dl_mainstreet_vehicles", park:"DL", name:"Main Street Vehicles" },
+    { id:"dl_mainstreet_cinema", park:"DL", name:"Main Street Cinema" },
+    { id:"dl_disney_gallery", park:"DL", name:"The Disney Gallery" },
+    { id:"dl_lincoln", park:"DL", name:"Great Moments with Mr. Lincoln", type:"Show" },
+    { id:"dl_walt_magical_life", park:"DL", name:"Walt Disney – A Magical Life", type:"Show" },
+    { id:"dl_tiki_room", park:"DL", name:"Walt Disney's Enchanted Tiki Room", type:"Show" },
+    { id:"dl_jungle_cruise", park:"DL", name:"Jungle Cruise" },
+    { id:"dl_indiana_jones", park:"DL", name:"Indiana Jones Adventure" },
+    { id:"dl_adventure_treehouse", park:"DL", name:"Adventureland Treehouse" },
+    { id:"dl_big_thunder", park:"DL", name:"Big Thunder Mountain Railroad" },
+    { id:"dl_mark_twain", park:"DL", name:"Mark Twain Riverboat" },
+    { id:"dl_sailing_ship", park:"DL", name:"Sailing Ship Columbia" },
+    { id:"dl_pirates_lair", park:"DL", name:"Pirate's Lair on Tom Sawyer Island" },
+    { id:"dl_frontier_shootin", park:"DL", name:"Frontierland Shootin' Exposition" },
+    { id:"dl_its_small_world", park:"DL", name:"It's a Small World" },
+    { id:"dl_mr_toad", park:"DL", name:"Mr. Toad's Wild Ride" },
+    { id:"dl_peter_pan", park:"DL", name:"Peter Pan's Flight" },
+    { id:"dl_pinocchio", park:"DL", name:"Pinocchio's Daring Journey" },
+    { id:"dl_snow_white", park:"DL", name:"Snow White's Enchanted Wish" },
+    { id:"dl_storybook_boats", park:"DL", name:"Storybook Land Canal Boats" },
+    { id:"dl_dumbo", park:"DL", name:"Dumbo the Flying Elephant" },
+    { id:"dl_casey_jr", park:"DL", name:"Casey Jr. Circus Train" },
+    { id:"dl_alice", park:"DL", name:"Alice in Wonderland" },
+    { id:"dl_matterhorn", park:"DL", name:"Matterhorn Bobsleds" },
+    { id:"dl_king_arthur", park:"DL", name:"King Arthur Carrousel" },
+    { id:"dl_mad_tea_party", park:"DL", name:"Mad Tea Party" },
+    { id:"dl_sleeping_beauty_walk", park:"DL", name:"Sleeping Beauty Castle Walkthrough" },
+    { id:"dl_space_mountain", park:"DL", name:"Space Mountain" },
+    { id:"dl_star_tours", park:"DL", name:"Star Tours – The Adventures Continue" },
+    { id:"dl_buzz", park:"DL", name:"Buzz Lightyear Astro Blasters" },
+    { id:"dl_autopia", park:"DL", name:"Autopia" },
+    { id:"dl_astro_orbitor", park:"DL", name:"Astro Orbitor" },
+    { id:"dl_monorail", park:"DL", name:"Disneyland Monorail" },
+    { id:"dl_nemo_subs", park:"DL", name:"Finding Nemo Submarine Voyage" },
+    { id:"dl_pirates", park:"DL", name:"Pirates of the Caribbean" },
+    { id:"dl_haunted", park:"DL", name:"Haunted Mansion" },
+    { id:"dl_winnie_pooh", park:"DL", name:"The Many Adventures of Winnie the Pooh" },
+    { id:"dl_tianas", park:"DL", name:"Tiana's Bayou Adventure" },
+    { id:"dl_runaway_railway", park:"DL", name:"Mickey & Minnie's Runaway Railway" },
+    { id:"dl_roger_rabbit", park:"DL", name:"Roger Rabbit's Car Toon Spin" },
+    { id:"dl_gadgetcoaster", park:"DL", name:"Chip 'n' Dale's Gadgetcoaster" },
+    { id:"dl_smugglers_run", park:"DL", name:"Millennium Falcon: Smugglers Run" },
+    { id:"dl_rise", park:"DL", name:"Star Wars: Rise of the Resistance" }
+  ];
+
+  // --- Lightning Lane flags (Multi Pass lists + Single Pass list) ---
+  // Multi Pass attractions lists 【2-b59c43】【3-8a4b5d】
+  // Single Pass attractions at DLR: Rise + Radiator Springs Racers 【4-ef21f2】
+  const norm = (s)=>String(s).toLowerCase().replace(/[’]/g,"'").replace(/\s+/g," ").trim();
+
+  const LL_MULTI_DL = new Set([
+    "Autopia",
+    "Big Thunder Mountain Railroad",
+    "Buzz Lightyear Astro Blasters",
+    "Haunted Mansion",
+    "Indiana Jones Adventure",
+    "it's a small world",
+    "Matterhorn Bobsleds",
+    "Mickey & Minnie's Runaway Railway",
+    "Millennium Falcon: Smugglers Run",
+    "Roger Rabbit's Car Toon Spin",
+    "Space Mountain",
+    "Star Tours: The Adventures Continue",
+    "Tiana's Bayou Adventure"
+  ].map(norm));
+
+  const LL_MULTI_DCA = new Set([
+    "Goofy's Sky School",
+    "Grizzly River Run",
+    "Guardians of the Galaxy – Mission: BREAKOUT!",
+    "Incredicoaster",
+    "The Little Mermaid: Ariel's Undersea Adventure",
+    "Monsters, Inc. Mike & Sulley to the Rescue!",
+    "Soarin' Around the World",
+    "Toy Story Midway Mania!",
+    "WEB SLINGERS: A Spider-Man Adventure"
+  ].map(norm));
+
+  const LL_SINGLE = new Set([
+    "Star Wars: Rise of the Resistance",
+    "Radiator Springs Racers"
+  ].map(norm));
+
+  RIDE_CATALOG.forEach(r=>{
+    const n = norm(r.name);
+    r.llType = "none";
+    if(LL_SINGLE.has(n)) r.llType = "single";
+    else if(r.park==="DL" && LL_MULTI_DL.has(n)) r.llType = "multi";
+    else if(r.park==="DCA" && LL_MULTI_DCA.has(n)) r.llType = "multi";
+  });
+
+  const picked = {}; RIDE_CATALOG.forEach(r=>picked[r.id]=false);
+
+  const $ = (id)=>document.getElementById(id);
+  const escapeHtml = (s)=>String(s).replace(/[&<>"']/g, ch=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;' }[ch]));
+  const addMinutes = (timeStr, mins)=> {
+    const [h,m]=timeStr.split(":").map(Number); const total=h*60+m+mins;
+    const hh=Math.floor((total%1440)/60); const mm=total%60;
+    return String(hh).padStart(2,"0")+":"+String(mm).padStart(2,"0");
+  };
+  const timeToMinutes = (t) => {
+    if(!t || !t.includes(":")) return null;
+    const [h,m] = t.split(":").map(Number);
+    return h*60 + m;
+  };
+
+  // Walking-minimized clustering (simple zones)
+  const zoneRank = (r) => {
+    const n = (r.name || "").toLowerCase();
+
+    if (r.park === "DCA") {
+      // Grizzly Peak → Pixar/Paradise → Avengers → Cars
+      if (n.includes("soarin") || n.includes("grizzly") || n.includes("redwood")) return 0;
+      if (n.includes("toy story") || n.includes("incredicoaster") || n.includes("pixar") || n.includes("goofy") || n.includes("little mermaid") || n.includes("silly symphony") || n.includes("golden zephyr") || n.includes("jumpin") || n.includes("jessie") || n.includes("inside out")) return 1;
+      if (n.includes("web slingers") || n.includes("guardians")) return 2;
+      if (n.includes("radiator") || n.includes("luigi") || n.includes("mater")) return 3;
+      return 9;
+    }
+
+    if (r.park === "DL") {
+      // Tomorrowland → Toontown → Galaxy’s Edge → Frontier/NOS → Adventureland → Fantasyland
+      if (n.includes("space mountain") || n.includes("star tours") || n.includes("buzz") || n.includes("autopia") || n.includes("astro orbitor") || n.includes("submarine") || n.includes("monorail")) return 0;
+      if (n.includes("runaway railway") || n.includes("roger rabbit") || n.includes("gadgetcoaster")) return 1;
+      if (n.includes("smugglers") || n.includes("rise of the resistance")) return 2;
+      if (n.includes("big thunder") || n.includes("haunted") || n.includes("pirates")) return 3;
+      if (n.includes("indiana") || n.includes("jungle cruise") || n.includes("tiki")) return 4;
+      if (n.includes("matterhorn") || n.includes("it's a small world") || n.includes("peter pan") || n.includes("alice") || n.includes("snow white") || n.includes("pinocchio") || n.includes("mr. toad") || n.includes("dumbo") || n.includes("mad tea party") || n.includes("storybook") || n.includes("casey")) return 5;
+      return 9;
+    }
+    return 9;
+  };
+
+  function renderRideList(){
+    const park = $("ridePark").value;
+    const q = ($("rideSearch").value||"").trim().toLowerCase();
+    const shown = RIDE_CATALOG.filter(r=>r.park===park).filter(r=>!q || r.name.toLowerCase().includes(q));
+    $("shownCount").textContent = shown.length;
+
+    const list = $("rideList");
+    list.innerHTML = "";
+    shown.forEach(r=>{
+      const row=document.createElement("div");
+      row.className="rideRow";
+
+      const llTag =
+        r.llType==="multi" ? "Lightning Lane (Multi Pass)"
+        : r.llType==="single" ? "Lightning Lane (Single Pass)"
+        : "Standby";
+
+      row.innerHTML = `
+        <input type="checkbox" data-ride="${r.id}" ${picked[r.id]?"checked":""}>
+        <div style="flex:1">
+          <div style="font-weight:750">${escapeHtml(r.name)}</div>
+          <div style="margin-top:6px">
+            <span class="tag">${escapeHtml(llTag)}</span>
+          </div>
+        </div>`;
+      list.appendChild(row);
+    });
+
+    list.querySelectorAll('input[type="checkbox"][data-ride]').forEach(chk=>{
+      chk.addEventListener("change", ()=>{
+        picked[chk.getAttribute("data-ride")] = chk.checked;
+      });
+    });
+  }
+
+  function generatePlanFor(dayKey){
+    const park = $(dayKey+"Park").value;
+    const start = $(dayKey+"Start").value || "08:00";
+
+    // If the day starts after 1:00 PM, skip automatic lunch
+    const LUNCH_CUTOFF = 13 * 60; // 13:00 in minutes
+    const startMins = timeToMinutes(start);
+    const allowLunch = startMins !== null && startMins < LUNCH_CUTOFF;
+    
+    const pass = $(dayKey+"Pass").value;
+
+    const lunchTime = $(dayKey + "Lunch")?.value || "";
+    const dinnerTime = $(dayKey + "Dinner")?.value || "";
+    const flex = parseInt($(dayKey + "Flex")?.value || "0", 10) || 0;
+    const breakEvery = parseInt($(dayKey + "BreakEvery")?.value || "0", 10) || 0;
+    const breakMins  = parseInt($(dayKey + "BreakMins")?.value || "0", 10) || 0;
+    const minWalk = $(dayKey + "MinWalk")?.value === "yes";
+
+    const lunchAt = timeToMinutes(lunchTime);
+    const dinnerAt = timeToMinutes(dinnerTime);
+
+    const want = RIDE_CATALOG.filter(r=>r.park===park && picked[r.id]);
+
+    let t=start;
+    const plan=[];
+
+    // Premier reminder
+    if(pass==="premier" && park==="DL" && $("premierReminder").checked){
+      plan.push({time:t, title:"✅ Buy Premier", method:"—"});
+      t=addMinutes(t,10);
+    }
+
+    if(want.length===0){
+      plan.push({time:start, title:"No attractions selected", method:"—"});
+      return plan;
+    }
+
+    const rankLL = (r)=> r.llType==="single" ? 0 : (r.llType==="multi" ? 1 : 2);
+
+    want.sort((a,b)=>
+      (minWalk ? (zoneRank(a)-zoneRank(b)) : 0) ||
+      (rankLL(a)-rankLL(b)) ||
+      a.name.localeCompare(b.name)
+    );
+
+    let ridesDone = 0;
+    let lunchInserted = false;
+    let dinnerInserted = false;
+
+    for(const r of want){
+      const nowM = timeToMinutes(t);
+
+      // Insert lunch when we are within (or after) lunchAt - flex
+      
+if(
+  allowLunch &&
+  lunchAt !== null &&
+  !lunchInserted &&
+  nowM !== null &&
+  nowM >= (lunchAt - flex)
+){
+
+        plan.push({ time: t, title: `Lunch (target ${lunchTime} ±${flex}m)`, method: "—" });
+        t = addMinutes(t, 45);
+        lunchInserted = true;
+      }
+
+      // Insert dinner when within/after dinnerAt - flex
+      if(dinnerAt !== null && !dinnerInserted && nowM !== null && nowM >= (dinnerAt - flex)){
+        plan.push({ time: t, title: `Dinner (target ${dinnerTime} ±${flex}m)`, method: "—" });
+        t = addMinutes(t, 60);
+        dinnerInserted = true;
+      }
+
+      // ✅ Correct Premier logic: only rides with LL get Premier, others remain Standby 【1-98466b】
+      const method =
+        pass === "premier"
+          ? (r.llType !== "none" ? "Premier (Lightning Lane)" : "Standby")
+          : (pass === "ll" && r.llType === "multi")
+              ? "Lightning Lane (Multi Pass)"
+              : (pass === "ll" && r.llType === "single")
+                  ? "Lightning Lane (Single Pass — extra purchase)"
+                  : "Standby";
+
+      const dur = (r.type==="Show") ? 35 : 40;
+
+      plan.push({ time: t, title: r.name, method });
+      t = addMinutes(t, dur);
+      ridesDone++;
+
+      if(breakEvery > 0 && breakMins > 0 && ridesDone % breakEvery === 0){
+        plan.push({ time: t, title: `Break (${breakMins} min)`, method:"—" });
+        t = addMinutes(t, breakMins);
+      }
+    }
+
+    return plan;
+  }
+
+  function renderPlan(view, plans){
+    const list=$("planList"); list.innerHTML="";
+    plans[view].forEach(it=>{
+      const badge = it.method.includes("Single Pass") ? "badge bSP"
+                  : it.method.includes("Lightning Lane") ? "badge bLL"
+                  : it.method==="Standby" ? "badge bSB"
+                  : "badge bSB";
+      const el=document.createElement("div");
+      el.className="item";
+      el.innerHTML = `
+        <div class="itemTop">
+          <div>
+            <div class="itemTitle">${escapeHtml(it.time)} — ${escapeHtml(it.title)}</div>
+          </div>
+          <span class="${badge}">${escapeHtml(it.method)}</span>
+        </div>`;
+      list.appendChild(el);
+    });
+  }
+
+  function init(){
+    $("ridePark").addEventListener("change", renderRideList);
+    $("rideSearch").addEventListener("input", renderRideList);
+    $("clearPicks").addEventListener("click", ()=>{ Object.keys(picked).forEach(k=>picked[k]=false); renderRideList(); });
+
+    const plans = { day1:[], day2:[] };
+    $("generateBtn").addEventListener("click", ()=>{
+      plans.day1 = generatePlanFor("day1");
+      plans.day2 = generatePlanFor("day2");
+      renderPlan($("planView").value, plans);
+    });
+    $("planView").addEventListener("change", ()=>renderPlan($("planView").value, plans));
+
+    $("copyBtn").addEventListener("click", async ()=>{
+      const view=$("planView").value;
+      const text = plans[view].map(x=>`${x.time} - ${x.title} (${x.method})`).join("\n");
+      try{ await navigator.clipboard.writeText(text); }catch(e){}
+      alert("Copied plan text (if clipboard is allowed).");
+    });
+
+    $("ridePark").value = $("day1Park").value;
+    $("day1Park").addEventListener("change", ()=>{ $("ridePark").value=$("day1Park").value; renderRideList(); });
+
+    renderRideList();
+    renderPlan("day1", plans);
+  }
+
+  init();
+</script>
+</body>
+</html>
